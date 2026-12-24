@@ -15,6 +15,10 @@ on:
         description: 'Android API level'
         required: false
         default: '30'
+      seccomp_version:
+        description: 'libseccomp version (upstream master keeps 0.0.0 in configure.ac)'
+        required: false
+        default: '2.6.2'
 
 jobs:
   build:
@@ -46,6 +50,7 @@ jobs:
         
         echo "target=$target" >> $GITHUB_OUTPUT
         echo "api=${{ github.event.inputs.android_api || '30' }}" >> $GITHUB_OUTPUT
+        echo "seccomp_version=${{ github.event.inputs.seccomp_version || '2.6.2' }}" >> $GITHUB_OUTPUT
 
     - name: Build libseccomp
       run: |
@@ -60,6 +65,7 @@ jobs:
         export RANLIB=$NDK_TOOLCHAIN/llvm-ranlib
         export STRIP=$NDK_TOOLCHAIN/llvm-strip
 
+        sed -i -E "s/^AC_INIT\(\[libseccomp\], \[[^]]*\]\)/AC_INIT([libseccomp], [${{ steps.vars.outputs.seccomp_version }}])/" configure.ac
         ./autogen.sh
         ./configure --host $TARGET --prefix=/data/sysroot --enable-abstract-sockets
         make -j $(nproc)
